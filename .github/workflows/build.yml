@@ -1,4 +1,5 @@
 name: Nabd Android APK
+# CI bootstrap: Android Gradle files are generated after Java/Flutter setup.
 
 on:
   push:
