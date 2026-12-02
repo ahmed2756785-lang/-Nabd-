@@ -491,3 +491,29 @@ grant execute on function public.is_blocked_between(uuid,uuid) to authenticated;
 grant execute on function public.are_contacts(uuid,uuid) to authenticated;
 
 commit;
+
+
+-- Presence and typing support (also deployed by migration).
+create table if not exists public.user_devices (
+ id uuid primary key default gen_random_uuid(),
+ user_id uuid not null references public.profiles(id) on delete cascade,
+ device_name text not null, platform text not null, session_id uuid,
+ created_at timestamptz not null default now(),
+ last_active_at timestamptz not null default now(), revoked_at timestamptz
+);
+create table if not exists public.user_presence (
+ user_id uuid primary key references public.profiles(id) on delete cascade,
+ is_online boolean not null default false,
+ last_seen_at timestamptz not null default now(),
+ updated_at timestamptz not null default now()
+);
+create table if not exists public.typing_indicators (
+ conversation_id uuid not null references public.conversations(id) on delete cascade,
+ user_id uuid not null references public.profiles(id) on delete cascade,
+ is_typing boolean not null default false,
+ updated_at timestamptz not null default now(),
+ primary key(conversation_id,user_id)
+);
+alter table public.user_devices enable row level security;
+alter table public.user_presence enable row level security;
+alter table public.typing_indicators enable row level security;
