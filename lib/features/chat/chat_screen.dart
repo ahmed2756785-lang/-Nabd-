@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
@@ -22,6 +23,7 @@ class _ChatScreenState extends State<ChatScreen> {
  final List<Map<String,dynamic>> _messages=[];
  RealtimeChannel? _channel,_typingChannel;
  Timer? _typingTimer;
+ StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
  bool _sending=false,_recording=false,_peerTyping=false;
  String? _recordPath;
  SupabaseClient get _db=>Supabase.instance.client;
@@ -29,7 +31,7 @@ class _ChatScreenState extends State<ChatScreen> {
  OfflineMessageQueue get _queue=>OfflineMessageQueue(_me,_db);
  MediaMessageService get _media=>MediaMessageService(_db);
 
- @override void initState(){super.initState();_load();_listen();_text.addListener(_typingChanged);}
+ @override void initState(){super.initState();_load();_listen();_text.addListener(_typingChanged);_connectivitySub=Connectivity().onConnectivityChanged.listen((states){if(states.any((s)=>s!=ConnectivityResult.none)){_queue.flush();}});}
  void _listen(){
   _channel=_db.channel('chat:${widget.conversationId}')
    ..onPostgresChanges(event:PostgresChangeEvent.insert,schema:'public',table:'messages',
@@ -44,7 +46,7 @@ class _ChatScreenState extends State<ChatScreen> {
     callback:(p){if(p.newRecord['user_id']!=_me&&mounted)setState(()=>_peerTyping=p.newRecord['is_typing']==true);})
    ..subscribe();
  }
- @override void dispose(){_typingTimer?.cancel();_text.removeListener(_typingChanged);_channel?.unsubscribe();_typingChannel?.unsubscribe();_text.dispose();_scroll.dispose();_recorder.dispose();_audio.dispose();super.dispose();}
+ @override void dispose(){_connectivitySub?.cancel();_typingTimer?.cancel();_text.removeListener(_typingChanged);_channel?.unsubscribe();_typingChannel?.unsubscribe();_text.dispose();_scroll.dispose();_recorder.dispose();_audio.dispose();super.dispose();}
  Future<void> _typingChanged() async {
   if(_text.text.isNotEmpty){try{await _db.from('typing_indicators').upsert({'conversation_id':widget.conversationId,'user_id':_me,'is_typing':true,'updated_at':DateTime.now().toUtc().toIso8601String()});}catch(_){} }
   _typingTimer?.cancel();_typingTimer=Timer(const Duration(seconds:2),_stopTyping);
@@ -64,7 +66,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final optimistic={'id':id,'sender_id':_me,'message_type':'text','body':body,'created_at':DateTime.now().toUtc().toIso8601String(),'local_status':'sending'};
   setState(()=>_messages.add(optimistic));_bottom();setState(()=>_sending=true);
   try{final row=await _db.from('messages').insert({'conversation_id':widget.conversationId,'sender_id':_me,'message_type':'text','body':body,'client_message_id':id}).select().single();if(mounted){final i=_messages.indexWhere((m)=>m['id']==id);if(i>=0)setState(()=>_messages[i]=row);}}
-  catch(_){await _queue.enqueue(conversationId:widget.conversationId,body:body);if(mounted){final i=_messages.indexWhere((m)=>m['id']==id);if(i>=0)setState(()=>_messages[i]['local_status']='queued');}}
+  catch(_){await _queue.enqueue(conversationId:widget.conversationId,body:body,clientMessageId:id);if(mounted){final i=_messages.indexWhere((m)=>m['id']==id);if(i>=0)setState(()=>_messages[i]['local_status']='queued');}}
   finally{if(mounted)setState(()=>_sending=false);}
  }
  Future<void> _sendMedia(String kind) async {try{final row=await _media.pickAndSend(conversationId:widget.conversationId,userId:_me,kind:kind);if(row!=null&&mounted)setState(()=>_messages.add(row));}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر إرسال الملف: $e')));}}
