@@ -30,10 +30,10 @@ jobs:
           if [ ! -f android/gradlew ]; then
             flutter create --platforms=android --org com.nabd.app .
           fi
-      - name: Resolve dependencies
+      - name: Install dependencies
         run: flutter pub get
-      - name: Format
-        run: dart format lib test
+      - name: Format Dart sources
+        run: dart format lib
       - name: Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: Unit tests
