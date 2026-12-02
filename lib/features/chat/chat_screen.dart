@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import '../calls/call_screen.dart';
 
@@ -47,15 +49,38 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _load() async {
-    final rows = await _client.from('messages')
-      .select('id, sender_id, message_type, body, created_at, client_message_id')
-      .eq('conversation_id', widget.conversationId)
-      .isFilter('deleted_for_everyone_at', null)
-      .order('created_at');
-    if (!mounted) return;
-    setState(() { _messages..clear()..addAll(rows.cast<Map<String, dynamic>>()); });
-    _markRead();
-    _toBottom();
+    final prefs = await SharedPreferences.getInstance();
+    final cacheKey = 'nabd_messages_${widget.conversationId}';
+    final cached = prefs.getString(cacheKey);
+    if (cached != null && mounted) {
+      try {
+        final decoded = (jsonDecode(cached) as List)
+            .cast<Map<String, dynamic>>();
+        setState(() { _messages..clear()..addAll(decoded); });
+        _toBottom();
+      } catch (_) {
+        await prefs.remove(cacheKey);
+      }
+    }
+    try {
+      final rows = await _client.from('messages')
+        .select('id, sender_id, message_type, body, created_at, client_message_id')
+        .eq('conversation_id', widget.conversationId)
+        .isFilter('deleted_for_everyone_at', null)
+        .order('created_at');
+      final messages = rows.cast<Map<String, dynamic>>();
+      await prefs.setString(cacheKey, jsonEncode(messages));
+      if (!mounted) return;
+      setState(() { _messages..clear()..addAll(messages); });
+      _markRead();
+      _toBottom();
+    } catch (_) {
+      if (mounted && _messages.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('لا يوجد اتصال. ستظهر الرسائل المحفوظة محلياً إن توفرت.')),
+        );
+      }
+    }
   }
 
   Future<void> _markRead() async {
