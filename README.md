@@ -26,6 +26,8 @@
 لا تضف مطلقاً `service_role` أو Secret key إلى التطبيق أو إلى أي ملف في GitHub. التطبيق يحتاج فقط إلى مفتاح العميل publishable/anon مع سياسات RLS.
 
 ## البناء
+
+يستخدم سير العمل Java 17 ويُنشئ ملفات Android الأساسية تلقائياً إذا لم تكن موجودة في المستودع.
 افتح تبويب Actions ثم شغّل workflow باسم **Nabd Android APK** أو ادفع commit جديداً إلى main. عند نجاح البناء ستجد artifact باسم `Nabd-Android-APK` داخل تفاصيل التشغيل.
 
 رابط متابعة البناء:
