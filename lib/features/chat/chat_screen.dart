@@ -23,7 +23,7 @@ class _ChatScreenState extends State<ChatScreen> {
  final List<Map<String,dynamic>> _messages=[];
  RealtimeChannel? _channel,_typingChannel;
  Timer? _typingTimer;
- StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
+ StreamSubscription<dynamic>? _connectivitySub;
  bool _sending=false,_recording=false,_peerTyping=false;
  String? _recordPath;
  SupabaseClient get _db=>Supabase.instance.client;
@@ -31,7 +31,7 @@ class _ChatScreenState extends State<ChatScreen> {
  OfflineMessageQueue get _queue=>OfflineMessageQueue(_me,_db);
  MediaMessageService get _media=>MediaMessageService(_db);
 
- @override void initState(){super.initState();_load();_listen();_text.addListener(_typingChanged);_connectivitySub=Connectivity().onConnectivityChanged.listen((states){if(states.any((s)=>s!=ConnectivityResult.none)){_queue.flush();}});}
+ @override void initState(){super.initState();_load();_listen();_text.addListener(_typingChanged);_connectivitySub=Connectivity().onConnectivityChanged.listen((states){final values=states is Iterable ? states : <dynamic>[states];if(values.any((s)=>s.toString().split('.').last!='none')){_queue.flush();}});}
  void _listen(){
   _channel=_db.channel('chat:${widget.conversationId}')
    ..onPostgresChanges(event:PostgresChangeEvent.insert,schema:'public',table:'messages',
