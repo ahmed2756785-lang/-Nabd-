@@ -3,7 +3,7 @@ description: Nabd private messaging and calling application.
 publish_to: "none"
 version: 1.0.0+2
 environment:
-  sdk: ">=3.4.0 <4.0.0"
+  sdk: ">=3.5.0 <4.0.0"
 dependencies:
   flutter:
     sdk: flutter
@@ -15,7 +15,7 @@ dependencies:
   intl: ^0.20.2
   image_picker: ^1.1.2
   file_picker: ^8.1.7
-  record: ^5.2.1
+  record: ^6.1.2
   path_provider: ^2.1.5
   audioplayers: ^6.1.0
   url_launcher: ^6.3.1
