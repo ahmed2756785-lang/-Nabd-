@@ -21,7 +21,6 @@ class _ChatScreenState extends State<ChatScreen> {
  final _uuid=const Uuid(),_recorder=AudioRecorder(),_audio=AudioPlayer();
  final List<Map<String,dynamic>> _messages=[];
  RealtimeChannel? _channel,_typingChannel;
- StreamSubscription<List<ConnectivityResult>>? _unusedConnectivity;
  Timer? _typingTimer;
  bool _sending=false,_recording=false,_peerTyping=false;
  String? _recordPath;
