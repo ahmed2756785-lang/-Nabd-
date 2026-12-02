@@ -46,9 +46,10 @@ class _HomeScreenState extends State<HomeScreen> {
     controller.dispose();
     if (username == null || username.isEmpty) return;
     try {
-      final profile = await _client.from('profiles').select('id').eq('username', username).maybeSingle();
-      if (profile == null) throw Exception('لم يتم العثور على المستخدم.');
-      final id = await _client.rpc('create_direct_conversation', params: {'p_other_user': profile['id']});
+      final profiles = await _client.rpc('find_user_by_username', params: {'p_username': username});
+      if ((profiles as List).isEmpty) throw Exception('لم يتم العثور على المستخدم.');
+      final profile = profiles.first as Map<String, dynamic>;
+      final id = await _client.rpc('create_direct_conversation', params: {'p_other_user': profile['user_id']});
       await _load();
       if (!mounted) return;
       Navigator.push(context, MaterialPageRoute(builder: (_) =>
