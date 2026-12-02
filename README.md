@@ -40,3 +40,7 @@ https://github.com/ahmed2756785-lang/-Nabd-/actions
 - لا توجد حتى الآن مزامنة كاملة للوسائط أو تسجيل صوتي أو دفع إشعارات أو تشفير طرفي E2EE. لا تستخدم التطبيق لتبادل بيانات حساسة قبل إكمال هذه المتطلبات واختبارات الاختراق.
 - Presence وTyping indicators يجب تنفيذها باستخدام قنوات Realtime الخاصة والتحقق من عضوية القناة، وليس عبر كشف بيانات الجلسات للعامة.
 - اختبر SQL في مشروع Supabase تجريبي أولاً، لأن أي تعديل على الجداول أو السياسات في مشروع إنتاجي يجب أن يمر عبر migrations واختبارات.
+
+
+## Android CI
+The Android APK workflow runs on pushes to `main` and can also be started manually from the Actions tab. The release artifact is named `Nabd-Android-APK`.
