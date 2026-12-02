@@ -98,6 +98,14 @@ create table if not exists public.messages (
   check (media_bucket is null or media_bucket = 'chat-media')
 );
 
+alter table public.messages drop constraint if exists messages_check;
+alter table public.messages add constraint messages_content_check check (
+  deleted_for_everyone_at is not null
+  or (message_type = 'text' and body is not null and length(body) > 0)
+  or (message_type in ('image','video','file','audio') and media_path is not null)
+  or message_type = 'system'
+);
+
 create unique index if not exists messages_sender_client_id_idx
   on public.messages(sender_id,client_message_id) where client_message_id is not null;
 create index if not exists messages_conversation_created_idx
