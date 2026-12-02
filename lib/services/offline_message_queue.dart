@@ -3,7 +3,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
-/// Persistent user-scoped outbox. Each item has a stable client_message_id.
 class OfflineMessageQueue {
   OfflineMessageQueue(this.userId,this.client);
   final String userId;
@@ -19,9 +18,9 @@ class OfflineMessageQueue {
     catch(_){await prefs.remove(_key);return [];}
   }
 
-  Future<void> enqueue({required String conversationId,required String body}) async {
+  Future<void> enqueue({required String conversationId,required String body,String? clientMessageId}) async {
     final items=await read();
-    items.add({'client_message_id':_uuid.v4(),'conversation_id':conversationId,
+    items.add({'client_message_id':clientMessageId??_uuid.v4(),'conversation_id':conversationId,
       'message_type':'text','body':body,'queued_at':DateTime.now().toUtc().toIso8601String()});
     await _write(items);
   }
