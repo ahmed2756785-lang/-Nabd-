@@ -64,7 +64,7 @@ jobs:
               min_updated, count = re.subn(pattern, lambda m: m.group(1) + "24", min_updated)
               if count:
                   break
-          if min_updated == updated and not re.search(r"(?m)^\s*minSdk(?:Version)?\s*(?:=|\s)\s*23\s*$", updated):
+          if min_updated == updated and not re.search(r"(?m)^\s*minSdk(?:Version)?\s*(?:=|\s)\s*24\s*$", updated):
               raise SystemExit("Could not configure minSdk=24 in " + str(app_gradle))
 
           app_gradle.write_text(min_updated)
@@ -76,7 +76,7 @@ jobs:
         shell: bash
         run: |
           grep -nE 'compileSdk(Version)?|minSdk(Version)?' android/app/build.gradle*
-          grep -Eq 'minSdk(Version)?[[:space:]]*(=[[:space:]]*|[[:space:]]+)23' android/app/build.gradle*
+          grep -Eq 'minSdk(Version)?[[:space:]]*(=[[:space:]]*|[[:space:]]+)24' android/app/build.gradle*
       - name: Install dependencies
         run: flutter pub get
       - name: Format Dart sources
@@ -93,17 +93,13 @@ jobs:
               project.afterEvaluate {
                   def androidExtension = project.extensions.findByName("android")
                   if (androidExtension != null) {
-                      try {
-                          androidExtension.compileSdkVersion(36)
-                          println("Forced \${project.path} compileSdk to 36")
-                      } catch (Exception error) {
-                          throw new GradleException("Could not set compileSdk=36 for \${project.path}", error)
-                      }
+                      androidExtension.compileSdkVersion(36)
+                      println("Forced ${project.path} compileSdk to 36")
                   }
               }
           }
           GRADLE
-          echo "GRADLE_OPTS=\${GRADLE_OPTS:-} -I$RUNNER_TEMP/force-android-compile-sdk.gradle" >> "$GITHUB_ENV"
+          echo "GRADLE_OPTS=${GRADLE_OPTS:-} -I$RUNNER_TEMP/force-android-compile-sdk.gradle" >> "$GITHUB_ENV"
       - name: Build release APK
         env:
           TURN_URL: ${{ secrets.TURN_URL }}
