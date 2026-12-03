@@ -63,7 +63,7 @@ jobs:
         run: grep -nE 'compileSdk(Version)?' android/app/build.gradle*
       - name: Install dependencies
         run: flutter pub get
-      - name: Align Android plugin compile SDK versions
+      - name: Force Android plugins to compile against API 36
         shell: bash
         run: |
           python3 - <<'PY'
@@ -71,24 +71,38 @@ jobs:
           import re
 
           cache = Path.home() / ".pub-cache" / "hosted" / "pub.dev"
+          # Flutter plugins may use a literal SDK number OR a variable such as
+          # flutter.compileSdkVersion. Replace the complete declaration either way.
           patterns = [
-              re.compile(r"(?m)^(\s*compileSdkVersion\s+)(\d+)(\s*)$"),
-              re.compile(r"(?m)^(\s*compileSdk\s*=\s*)(\d+)(\s*)$"),
+              re.compile(r"(?m)^(\\s*compileSdk\\s*=\\s*)[^\\r\\n]+$"),
+              re.compile(r"(?m)^(\\s*compileSdkVersion\\s+)[^\\r\\n]+$"),
           ]
           changed = []
           for gradle in cache.glob("*/android/*.gradle*"):
               source = gradle.read_text(errors="replace")
               updated = source
               for pattern in patterns:
-                  updated = pattern.sub(
-                      lambda m: m.group(1) + str(max(36, int(m.group(2)))) + m.group(3),
-                      updated,
-                  )
+                  updated = pattern.sub(lambda m: m.group(1) + "36", updated)
               if updated != source:
                   gradle.write_text(updated)
                   changed.append(str(gradle))
-          print("Aligned Android plugin Gradle files to compileSdk 36:")
-          print("\n".join(changed) if changed else "No numeric overrides required")
+          print("Plugin Gradle files updated:", len(changed))
+          for path in changed:
+              print(path)
+
+          # Fail early if file_picker still declares its own older SDK.
+          file_picker = list(cache.glob("file_picker-*/android/*.gradle*"))
+          if not file_picker:
+              raise SystemExit("file_picker Gradle file was not found in pub cache")
+          for gradle in file_picker:
+              content = gradle.read_text(errors="replace")
+              declarations = re.findall(
+                  r"(?m)^\\s*(?:compileSdk\\s*=\\s*|compileSdkVersion\\s+)([^\\r\\n]+)$",
+                  content,
+              )
+              print(f"{gradle}: compileSdk declarations = {declarations}")
+              if not declarations or any(value.strip() != "36" for value in declarations):
+                  raise SystemExit(f"file_picker compileSdk was not aligned to 36: {gradle}")
           PY
       - name: Format Dart sources
         run: dart format lib
