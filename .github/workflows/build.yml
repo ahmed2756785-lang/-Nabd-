@@ -61,14 +61,14 @@ jobs:
           ]
           min_updated = updated
           for pattern in min_patterns:
-              min_updated, count = re.subn(pattern, lambda m: m.group(1) + "23", min_updated)
+              min_updated, count = re.subn(pattern, lambda m: m.group(1) + "24", min_updated)
               if count:
                   break
           if min_updated == updated and not re.search(r"(?m)^\s*minSdk(?:Version)?\s*(?:=|\s)\s*23\s*$", updated):
-              raise SystemExit("Could not configure minSdk=23 in " + str(app_gradle))
+              raise SystemExit("Could not configure minSdk=24 in " + str(app_gradle))
 
           app_gradle.write_text(min_updated)
-          print(f"Configured {app_gradle}: compileSdk=36, minSdk=23 (Android 6.0+)")
+          print(f"Configured {app_gradle}: compileSdk=36, minSdk=24 (Android 7.0+)")
           PY
           set +o pipefail
           yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36"
@@ -85,6 +85,25 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: Unit tests
         run: flutter test
+      - name: Force all Android plugins to compile against API 36
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/force-android-compile-sdk.gradle" <<'GRADLE'
+          gradle.beforeProject { project ->
+              project.afterEvaluate {
+                  def androidExtension = project.extensions.findByName("android")
+                  if (androidExtension != null) {
+                      try {
+                          androidExtension.compileSdkVersion(36)
+                          println("Forced \${project.path} compileSdk to 36")
+                      } catch (Exception error) {
+                          throw new GradleException("Could not set compileSdk=36 for \${project.path}", error)
+                      }
+                  }
+              }
+          }
+          GRADLE
+          echo "GRADLE_OPTS=\${GRADLE_OPTS:-} -I$RUNNER_TEMP/force-android-compile-sdk.gradle" >> "$GITHUB_ENV"
       - name: Build release APK
         env:
           TURN_URL: ${{ secrets.TURN_URL }}
