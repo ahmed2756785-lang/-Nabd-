@@ -57,6 +57,7 @@ jobs:
           app_gradle.write_text(updated)
           print(f"Configured {app_gradle} to compile against Android API 36")
           PY
+          set +o pipefail
           yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36"
       - name: Verify Android compile SDK
         run: grep -nE 'compileSdk(Version)?' android/app/build.gradle*
