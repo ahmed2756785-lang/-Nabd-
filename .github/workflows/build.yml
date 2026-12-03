@@ -30,7 +30,7 @@ jobs:
           if [ ! -f android/gradlew ]; then
             flutter create --platforms=android --org com.nabd.app .
           fi
-      - name: Set Android compile SDK to 36
+      - name: Configure Android SDK compatibility
         shell: bash
         run: |
           python3 - <<'PY'
@@ -43,67 +43,42 @@ jobs:
               raise SystemExit("Android app Gradle file was not generated")
 
           source = app_gradle.read_text()
-          patterns = [
-              r"(?m)^(\s*compileSdk\s*=\s*)[^\r\n]+$",
-              r"(?m)^(\s*compileSdkVersion\s+)[^\r\n]+$",
-          ]
           updated = source
-          for pattern in patterns:
-              updated, count = re.subn(pattern, r"\g<1>36", updated)
+          sdk_patterns = [
+              (r"(?m)^(\s*compileSdk\s*=\s*)[^\r\n]+$", "36"),
+              (r"(?m)^(\s*compileSdkVersion\s+)[^\r\n]+$", "36"),
+          ]
+          for pattern, value in sdk_patterns:
+              updated, count = re.subn(pattern, lambda m: m.group(1) + value, updated)
               if count:
                   break
           if updated == source:
-              raise SystemExit("Could not locate compileSdk declaration in " + str(app_gradle))
-          app_gradle.write_text(updated)
-          print(f"Configured {app_gradle} to compile against Android API 36")
+              raise SystemExit("Could not configure compileSdk in " + str(app_gradle))
+
+          min_patterns = [
+              r"(?m)^(\s*minSdk\s*=\s*)[^\r\n]+$",
+              r"(?m)^(\s*minSdkVersion\s+)[^\r\n]+$",
+          ]
+          min_updated = updated
+          for pattern in min_patterns:
+              min_updated, count = re.subn(pattern, lambda m: m.group(1) + "23", min_updated)
+              if count:
+                  break
+          if min_updated == updated and not re.search(r"(?m)^\s*minSdk(?:Version)?\s*(?:=|\s)\s*23\s*$", updated):
+              raise SystemExit("Could not configure minSdk=23 in " + str(app_gradle))
+
+          app_gradle.write_text(min_updated)
+          print(f"Configured {app_gradle}: compileSdk=36, minSdk=23 (Android 6.0+)")
           PY
           set +o pipefail
           yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36"
-      - name: Verify Android compile SDK
-        run: grep -nE 'compileSdk(Version)?' android/app/build.gradle*
-      - name: Install dependencies
-        run: flutter pub get
-      - name: Force Android plugins to compile against API 36
+      - name: Verify Android SDK configuration
         shell: bash
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-
-          cache = Path.home() / ".pub-cache" / "hosted" / "pub.dev"
-          # Flutter plugins may use a literal SDK number OR a variable such as
-          # flutter.compileSdkVersion. Replace the complete declaration either way.
-          patterns = [
-              re.compile(r"(?m)^(\s*compileSdk\s*=\s*)[^\r\n]+$"),
-              re.compile(r"(?m)^(\s*compileSdkVersion\s+)[^\r\n]+$"),
-          ]
-          changed = []
-          for gradle in cache.glob("*/android/*.gradle*"):
-              source = gradle.read_text(errors="replace")
-              updated = source
-              for pattern in patterns:
-                  updated = pattern.sub(lambda m: m.group(1) + "36", updated)
-              if updated != source:
-                  gradle.write_text(updated)
-                  changed.append(str(gradle))
-          print("Plugin Gradle files updated:", len(changed))
-          for path in changed:
-              print(path)
-
-          # Fail early if file_picker still declares its own older SDK.
-          file_picker = list(cache.glob("file_picker-*/android/*.gradle*"))
-          if not file_picker:
-              raise SystemExit("file_picker Gradle file was not found in pub cache")
-          for gradle in file_picker:
-              content = gradle.read_text(errors="replace")
-              declarations = re.findall(
-                  r"(?m)^\s*(?:compileSdk\s*=\s*|compileSdkVersion\s+)([^\r\n]+)$",
-                  content,
-              )
-              print(f"{gradle}: compileSdk declarations = {declarations}")
-              if not declarations or any(value.strip() != "36" for value in declarations):
-                  raise SystemExit(f"file_picker compileSdk was not aligned to 36: {gradle}")
-          PY
+          grep -nE 'compileSdk(Version)?|minSdk(Version)?' android/app/build.gradle*
+          grep -Eq 'minSdk(Version)?[[:space:]]*(=[[:space:]]*|[[:space:]]+)23' android/app/build.gradle*
+      - name: Install dependencies
+        run: flutter pub get
       - name: Format Dart sources
         run: dart format lib
       - name: Analyze
