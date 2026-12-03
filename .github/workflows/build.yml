@@ -74,8 +74,8 @@ jobs:
           # Flutter plugins may use a literal SDK number OR a variable such as
           # flutter.compileSdkVersion. Replace the complete declaration either way.
           patterns = [
-              re.compile(r"(?m)^(\\s*compileSdk\\s*=\\s*)[^\\r\\n]+$"),
-              re.compile(r"(?m)^(\\s*compileSdkVersion\\s+)[^\\r\\n]+$"),
+              re.compile(r"(?m)^(\s*compileSdk\s*=\s*)[^\r\n]+$"),
+              re.compile(r"(?m)^(\s*compileSdkVersion\s+)[^\r\n]+$"),
           ]
           changed = []
           for gradle in cache.glob("*/android/*.gradle*"):
@@ -97,7 +97,7 @@ jobs:
           for gradle in file_picker:
               content = gradle.read_text(errors="replace")
               declarations = re.findall(
-                  r"(?m)^\\s*(?:compileSdk\\s*=\\s*|compileSdkVersion\\s+)([^\\r\\n]+)$",
+                  r"(?m)^\s*(?:compileSdk\s*=\s*|compileSdkVersion\s+)([^\r\n]+)$",
                   content,
               )
               print(f"{gradle}: compileSdk declarations = {declarations}")
