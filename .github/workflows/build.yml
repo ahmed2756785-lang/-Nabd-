@@ -72,8 +72,8 @@ jobs:
 
           cache = Path.home() / ".pub-cache" / "hosted" / "pub.dev"
           patterns = [
-              re.compile(r"(?m)^(\\s*compileSdkVersion\\s+)(\\d+)(\\s*)$"),
-              re.compile(r"(?m)^(\\s*compileSdk\\s*=\\s*)(\\d+)(\\s*)$"),
+              re.compile(r"(?m)^(\s*compileSdkVersion\s+)(\d+)(\s*)$"),
+              re.compile(r"(?m)^(\s*compileSdk\s*=\s*)(\d+)(\s*)$"),
           ]
           changed = []
           for gradle in cache.glob("*/android/*.gradle*"):
@@ -88,7 +88,7 @@ jobs:
                   gradle.write_text(updated)
                   changed.append(str(gradle))
           print("Aligned Android plugin Gradle files to compileSdk 36:")
-          print("\\n".join(changed) if changed else "No numeric overrides required")
+          print("\n".join(changed) if changed else "No numeric overrides required")
           PY
       - name: Format Dart sources
         run: dart format lib
