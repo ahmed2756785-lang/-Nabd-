@@ -64,7 +64,7 @@ jobs:
               min_updated, count = re.subn(pattern, lambda m: m.group(1) + "23", min_updated)
               if count:
                   break
-          if min_updated == updated and not re.search(r"(?m)^\s*minSdk(?:Version)?\s*(?:=|\s)\s*24\s*$", updated):
+          if min_updated == updated and not re.search(r"(?m)^\s*minSdk(?:Version)?\s*(?:=|\s)\s*23\s*$", updated):
               raise SystemExit("Could not configure minSdk=23 in " + str(app_gradle))
 
           app_gradle.write_text(min_updated)
