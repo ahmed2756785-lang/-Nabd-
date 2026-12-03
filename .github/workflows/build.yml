@@ -30,6 +30,35 @@ jobs:
           if [ ! -f android/gradlew ]; then
             flutter create --platforms=android --org com.nabd.app .
           fi
+      - name: Set Android compile SDK to 36
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          candidates = [Path("android/app/build.gradle"), Path("android/app/build.gradle.kts")]
+          app_gradle = next((p for p in candidates if p.is_file()), None)
+          if app_gradle is None:
+              raise SystemExit("Android app Gradle file was not generated")
+
+          source = app_gradle.read_text()
+          patterns = [
+              r"(?m)^(\\s*compileSdk\\s*=\\s*)[^\\n]+$",
+              r"(?m)^(\\s*compileSdkVersion\\s+)[^\\n]+$",
+          ]
+          updated = source
+          for pattern in patterns:
+              updated, count = re.subn(pattern, r"\\g<1>36", updated)
+              if count:
+                  break
+          if updated == source:
+              raise SystemExit("Could not locate compileSdk declaration in " + str(app_gradle))
+          app_gradle.write_text(updated)
+          print(f"Configured {app_gradle} to compile against Android API 36")
+          PY
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36"
+      - name: Verify Android compile SDK
+        run: grep -nE 'compileSdk(Version)?' android/app/build.gradle*
       - name: Install dependencies
         run: flutter pub get
       - name: Format Dart sources
