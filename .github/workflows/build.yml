@@ -31,6 +31,7 @@ jobs:
             flutter create --platforms=android --org com.nabd.app .
           fi
       - name: Set Android compile SDK to 36
+        shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -43,12 +44,12 @@ jobs:
 
           source = app_gradle.read_text()
           patterns = [
-              r"(?m)^(\\s*compileSdk\\s*=\\s*)[^\\n]+$",
-              r"(?m)^(\\s*compileSdkVersion\\s+)[^\\n]+$",
+              r"(?m)^(\s*compileSdk\s*=\s*)[^\r\n]+$",
+              r"(?m)^(\s*compileSdkVersion\s+)[^\r\n]+$",
           ]
           updated = source
           for pattern in patterns:
-              updated, count = re.subn(pattern, r"\\g<1>36", updated)
+              updated, count = re.subn(pattern, r"\g<1>36", updated)
               if count:
                   break
           if updated == source:
